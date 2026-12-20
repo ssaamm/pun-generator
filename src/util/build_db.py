@@ -23,19 +23,20 @@ def get_idioms_idiomsphrases(html):
 
 
 bad_vals = [':', '(command)', '(n.)', '(v.)', '(v. and n.)', '(adj.)', '(adj)', '(adj/adv)', '(adv.)', '(noun)',
-            '(noun or adjective)']
+            '(noun or adjective)', '(adj./adv.)', '(adj./n.)', '(n./v.)', '(n.pl.)', '(phr.)']
 bad_lefg_texts = ['american idioms', 'not allowed', 'our other websites']
 
 
 def get_idioms_lefg(html):
     soup = BeautifulSoup(html, 'html.parser')
-    elements = soup.select('strong')
+    # The site now lists every idiom on one page as <span class="headword">.
+    elements = soup.select('.idiom-entry .headword')
 
     for i in elements:
         if any(t in i.text.lower() for t in bad_lefg_texts):
             logging.info('Skipping %s', i.text)
             continue
-        yield replace_all(i.text.strip(), values=bad_vals)
+        yield replace_all(i.text, values=bad_vals).strip()
 
 
 def get_all_idioms():
@@ -52,12 +53,6 @@ def get_all_idioms():
     if r.status_code != 200:
         raise Exception('sos {}'.format('a'))
     yield from get_idioms_lefg(r.text)
-
-    for c in 'bcdefghijklmnopqrstuvwxyz':
-        r = requests.get('http://www.learnenglishfeelgood.com/americanidioms/american-idioms_{c}.html'.format(c=c))
-        if r.status_code != 200:
-            raise Exception('sos {}'.format(c))
-        yield from get_idioms_lefg(r.text)
 
 
 def write_idioms(filepath):
